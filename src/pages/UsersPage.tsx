@@ -1,23 +1,131 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Search, UserCheck, UserX, Trash2, Eye, Users } from 'lucide-react'
+import { Search, UserCheck, UserX, Trash2, Eye, Users, X, Mail, Phone, Calendar, Shield } from 'lucide-react'
 import { accountApi } from '../lib/api'
 import StatusBadge from '../components/StatusBadge'
 import { formatDate, initials } from '../lib/utils'
 
 interface User {
   id: string; firstName: string; lastName: string; email: string;
-  phone?: string; role: string; status: string; createdAt: string; avatarUrl?: string;
+  phone?: string; role: string; status: string; createdAt: string;
+  updatedAt?: string; avatarUrl?: string;
+  isEmailVerified?: boolean; isPhoneVerified?: boolean;
+  serviceLocation?: string; preferredLanguage?: string;
+}
+
+function UserModal({ user, onClose }: { user: User; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+
+      {/* Modal */}
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md z-10">
+        {/* Header */}
+        <div className="bg-primary-700 rounded-t-2xl px-6 py-5 flex items-center justify-between">
+          <h2 className="text-white font-bold text-lg">User Details</h2>
+          <button onClick={onClose} className="text-white/70 hover:text-white transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Avatar + name */}
+        <div className="flex flex-col items-center pt-6 pb-4 px-6 border-b border-gray-100">
+          <div className="w-20 h-20 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold text-2xl overflow-hidden mb-3 ring-4 ring-primary-50">
+            {user.avatarUrl
+              ? <img src={user.avatarUrl} className="w-20 h-20 rounded-full object-cover" alt="" />
+              : initials(user.firstName, user.lastName)
+            }
+          </div>
+          <h3 className="text-xl font-bold text-gray-900">{user.firstName} {user.lastName}</h3>
+          <div className="flex items-center gap-2 mt-1">
+            <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+              user.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' :
+              user.role === 'TECHNICIAN' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'
+            }`}>{user.role}</span>
+            <StatusBadge status={user.status} />
+          </div>
+        </div>
+
+        {/* Details */}
+        <div className="px-6 py-5 space-y-4">
+          <div className="flex items-center gap-3 text-sm">
+            <div className="w-8 h-8 bg-gray-50 rounded-lg flex items-center justify-center flex-shrink-0">
+              <Mail className="w-4 h-4 text-gray-500" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-400 font-medium">Email</p>
+              <p className="text-gray-800 font-medium">{user.email ?? '—'}</p>
+            </div>
+            {user.isEmailVerified && (
+              <span className="ml-auto text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">Verified</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-sm">
+            <div className="w-8 h-8 bg-gray-50 rounded-lg flex items-center justify-center flex-shrink-0">
+              <Phone className="w-4 h-4 text-gray-500" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-400 font-medium">Phone</p>
+              <p className="text-gray-800 font-medium">{user.phone ?? '—'}</p>
+            </div>
+            {user.isPhoneVerified && (
+              <span className="ml-auto text-xs bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">Verified</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-sm">
+            <div className="w-8 h-8 bg-gray-50 rounded-lg flex items-center justify-center flex-shrink-0">
+              <Shield className="w-4 h-4 text-gray-500" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-400 font-medium">User ID</p>
+              <p className="text-gray-600 font-mono text-xs break-all">{user.id}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 text-sm">
+            <div className="w-8 h-8 bg-gray-50 rounded-lg flex items-center justify-center flex-shrink-0">
+              <Calendar className="w-4 h-4 text-gray-500" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-400 font-medium">Joined</p>
+              <p className="text-gray-800 font-medium">{formatDate(user.createdAt)}</p>
+            </div>
+          </div>
+
+          {user.serviceLocation && (
+            <div className="flex items-center gap-3 text-sm">
+              <div className="w-8 h-8 bg-gray-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                <span className="text-gray-500 text-xs font-bold">LOC</span>
+              </div>
+              <div>
+                <p className="text-xs text-gray-400 font-medium">Service Location</p>
+                <p className="text-gray-800 font-medium">{user.serviceLocation}</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 pb-5">
+          <button onClick={onClose} className="w-full btn-secondary py-2.5">Close</button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default function UsersPage() {
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('ALL')
+  const [selectedUser, setSelectedUser] = useState<User | null>(null)
 
   const { data: users = [], isLoading } = useQuery<User[]>({
     queryKey: ['admin-users-list'],
-    queryFn: () => accountApi.get('/users').then(r => r.data),
+    queryFn: () => accountApi.get('/admin/users').then(r => r.data),
   })
 
   const suspendMutation = useMutation({
@@ -30,7 +138,7 @@ export default function UsersPage() {
   })
   const deleteMutation = useMutation({
     mutationFn: (id: string) => accountApi.delete(`/admin/users/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-users-list'] }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users-list'] }); setSelectedUser(null) },
   })
 
   const filtered = users.filter(u => {
@@ -41,6 +149,9 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-5">
+      {/* User detail modal */}
+      {selectedUser && <UserModal user={selectedUser} onClose={() => setSelectedUser(null)} />}
+
       <div className="grid grid-cols-3 gap-4">
         <div className="card bg-primary-50 text-primary-700 p-4"><p className="text-2xl font-bold">{users.length}</p><p className="text-sm font-medium mt-0.5">Total Users</p></div>
         <div className="card bg-green-50 text-green-700 p-4"><p className="text-2xl font-bold">{users.filter(u => u.status === 'ACTIVE').length}</p><p className="text-sm font-medium mt-0.5">Active</p></div>
@@ -95,7 +206,11 @@ export default function UsersPage() {
                     <td className="px-4 py-3 text-gray-500 text-xs">{formatDate(u.createdAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1">
-                        <button title="View" className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors text-gray-500">
+                        <button
+                          title="View"
+                          onClick={() => setSelectedUser(u)}
+                          className="p-1.5 hover:bg-primary-50 rounded-lg transition-colors text-primary-600"
+                        >
                           <Eye className="w-4 h-4" />
                         </button>
                         {u.status === 'ACTIVE' ? (
@@ -107,7 +222,7 @@ export default function UsersPage() {
                             <UserCheck className="w-4 h-4" />
                           </button>
                         )}
-                        <button title="Delete" onClick={() => { if (confirm('Delete this user?')) deleteMutation.mutate(u.id) }} className="p-1.5 hover:bg-red-50 rounded-lg transition-colors text-red-500">
+                        <button title="Delete" onClick={() => { if (confirm(`Delete ${u.firstName} ${u.lastName}?`)) deleteMutation.mutate(u.id) }} className="p-1.5 hover:bg-red-50 rounded-lg transition-colors text-red-500">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>

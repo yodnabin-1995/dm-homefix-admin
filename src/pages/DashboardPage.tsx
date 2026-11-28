@@ -23,7 +23,7 @@ export default function DashboardPage() {
 
   const { data: users = [] } = useQuery<{ id: string; role: string; status: string }[]>({
     queryKey: ['admin-users'],
-    queryFn: () => accountApi.get('/users').then(r => r.data),
+    queryFn: () => accountApi.get('/admin/users').then(r => r.data),
   })
 
   const { data: payments = [] } = useQuery<{ id: string; amount: number; status: string }[]>({

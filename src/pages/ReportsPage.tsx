@@ -13,7 +13,7 @@ export default function ReportsPage() {
   })
   const { data: users = [] } = useQuery<{ id: string; createdAt: string; role: string }[]>({
     queryKey: ['reports-users'],
-    queryFn: () => accountApi.get('/users').then(r => r.data),
+    queryFn: () => accountApi.get('/admin/users').then(r => r.data),
   })
   const { data: payments = [] } = useQuery<{ id: string; amount: number; status: string; createdAt: string }[]>({
     queryKey: ['reports-payments'],

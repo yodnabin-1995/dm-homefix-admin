@@ -18,7 +18,7 @@ export default function TechniciansPage() {
 
   const { data: techs = [], isLoading } = useQuery<Technician[]>({
     queryKey: ['admin-technicians'],
-    queryFn: () => accountApi.get('/users?role=TECHNICIAN').then(r => r.data),
+    queryFn: () => accountApi.get('/admin/users?role=TECHNICIAN').then(r => r.data),
   })
 
   const approveMutation = useMutation({
