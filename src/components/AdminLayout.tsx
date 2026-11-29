@@ -26,11 +26,11 @@ export default function AdminLayout() {
   const title = Object.entries(pageTitles).find(([k]) => pathname.startsWith(k))?.[1] ?? 'Admin'
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex h-screen overflow-hidden">
       <Sidebar />
-      <div className="flex-1 ml-60 flex flex-col min-h-screen">
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
         <TopBar title={title} />
-        <main className="flex-1 p-6">
+        <main className="flex-1 overflow-y-auto p-6">
           <Outlet />
         </main>
       </div>
