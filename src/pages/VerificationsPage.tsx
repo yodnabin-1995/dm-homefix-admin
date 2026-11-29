@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Search, CheckCircle, XCircle, FileText, Shield,
-  Loader2, Eye, Phone, MapPin, Briefcase, Clock,
+  Loader2, Eye, Phone, MapPin, Clock,
   AlertCircle, CheckSquare, Square, X,
 } from 'lucide-react'
 import { tvApi, accountApi } from '../lib/api'
