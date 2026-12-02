@@ -3,12 +3,22 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Bell, ChevronDown, Search } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import { initials } from '../lib/utils'
+import { useQuery } from '@tanstack/react-query'
+import { notifApi } from '../lib/api'
 
 export default function TopBar({ title }: { title: string }) {
   const { admin, logout } = useAuthStore()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+
+  const { data: unreadData } = useQuery<{ count: number }>({
+    queryKey: ['notif-unread-count'],
+    queryFn: () => notifApi.get('/notifications/my/unread-count').then(r => r.data),
+    refetchInterval: 30000,
+    enabled: !!admin,
+  })
+  const unreadCount = unreadData?.count ?? 0
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -32,7 +42,11 @@ export default function TopBar({ title }: { title: string }) {
         {/* Notifications */}
         <Link to="/notifications" className="relative p-1.5 hover:bg-gray-100 rounded-full transition-colors">
           <Bell className="w-5 h-5 text-gray-600" />
-          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-orange-500 text-white text-xs rounded-full flex items-center justify-center font-bold">3</span>
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-orange-500 text-white text-xs rounded-full flex items-center justify-center font-bold">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
         </Link>
 
         {/* User menu */}
