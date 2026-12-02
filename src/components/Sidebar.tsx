@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, CalendarCheck, Briefcase,
-  Star, CreditCard, Bell, Settings, LogOut, Shield, BarChart3,
+  Star, CreditCard, Bell, Settings, LogOut, Shield, BarChart3, Layers,
 } from 'lucide-react'
 import Logo from './Logo'
 import { useAuthStore } from '../store/authStore'
@@ -15,6 +15,7 @@ const navItems: NavItem[] = [
   { to: '/verifications',   icon: Shield,          label: 'Verifications'  },
   { to: '/bookings',        icon: CalendarCheck,   label: 'Bookings'       },
   { to: '/jobs',            icon: Briefcase,       label: 'Jobs'           },
+  { to: '/catalog',         icon: Layers,          label: 'Service Catalog'},
   { to: '/reviews',         icon: Star,            label: 'Reviews'        },
   { to: '/payments',        icon: CreditCard,      label: 'Payments'       },
   { to: '/notifications',   icon: Bell,            label: 'Notifications'  },

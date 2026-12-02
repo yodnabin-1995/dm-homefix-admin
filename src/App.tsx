@@ -13,6 +13,7 @@ import VerificationsPage from './pages/VerificationsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import ReportsPage from './pages/ReportsPage'
 import SettingsPage from './pages/SettingsPage'
+import ServiceCatalogPage from './pages/ServiceCatalogPage'
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } })
 
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="/verifications" element={<VerificationsPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/reports"       element={<ReportsPage />} />
+            <Route path="/catalog"       element={<ServiceCatalogPage />} />
             <Route path="/settings"      element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

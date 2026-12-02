@@ -12,6 +12,7 @@ const pageTitles: Record<string, string> = {
   '/reviews':       'Reviews & Complaints',
   '/payments':      'Payment Management',
   '/notifications': 'Notifications',
+  '/catalog':       'Service Catalog',
   '/reports':       'Reports & Analytics',
   '/verifications': 'Technician Verifications',
   '/settings':      'Settings',
