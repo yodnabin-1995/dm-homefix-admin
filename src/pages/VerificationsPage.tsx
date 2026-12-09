@@ -9,25 +9,22 @@ import { tvApi, accountApi } from '../lib/api'
 import StatusBadge from '../components/StatusBadge'
 import { formatDate, initials } from '../lib/utils'
 
-// ── Pre-signed document link ──────────────────────────────────────────────────
-function PresignedDocLink({ objectKey, label }: { objectKey: string; label: string }) {
-  const [loading, setLoading] = useState(false)
-  async function open() {
-    setLoading(true)
-    try {
-      const { data } = await tvApi.post('/verification/documents/presign', { objectKey })
-      window.open(data.url, '_blank')
-    } catch { alert('Could not open document — check MinIO connection') }
-    finally { setLoading(false) }
+// ── Document viewer — streams via tv-service proxy (no presign signature issues) ──
+function DocViewLink({ objectKey, label }: { objectKey: string; label: string }) {
+  function open() {
+    const token = localStorage.getItem('admin_token') ?? ''
+    const streamUrl = `http://localhost:3002/api/v1/verification/documents/stream?key=${encodeURIComponent(objectKey)}&token=${encodeURIComponent(token)}`
+    window.open(streamUrl, '_blank')
   }
   return (
-    <button onClick={open} disabled={loading}
-      className="flex items-center gap-1.5 text-primary-600 text-sm font-medium hover:underline disabled:opacity-50 py-1">
-      {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+    <button onClick={open}
+      className="flex items-center gap-1.5 text-primary-600 text-sm font-medium hover:underline py-1">
+      <FileText className="w-4 h-4" />
       {label}
     </button>
   )
 }
+const PresignedDocLink = DocViewLink
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Verification {
