@@ -31,7 +31,8 @@ interface Verification {
   id: string; technicianId: string; status: string;
   bio?: string; experienceYears?: number; serviceCategories?: string[];
   serviceArea?: string; phoneNumber?: string;
-  nationalIdUrl?: string; certificateUrl?: string; profilePhotoUrl?: string;
+  nationalIdUrl?: string; nationalIdFrontUrl?: string; nationalIdBackUrl?: string;
+  certificateUrl?: string; profilePhotoUrl?: string;
   adminNotes?: string; rejectionReason?: string;
   submittedAt?: string; reviewedAt?: string; createdAt: string;
   decisions?: { id: string; decision: string; reason?: string; createdAt: string }[];
@@ -138,9 +139,10 @@ function ReviewModal({
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Submitted Documents</p>
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: 'National ID Card', url: v.nationalIdUrl, required: true },
-                { label: 'Trade Certificate', url: v.certificateUrl, required: true },
-                { label: 'Face / Profile Photo', url: v.profilePhotoUrl, required: false },
+                { label: 'National ID — Front', url: v.nationalIdFrontUrl ?? v.nationalIdUrl, required: true  },
+                { label: 'National ID — Back',  url: v.nationalIdBackUrl,                    required: true  },
+                { label: 'Trade Certificate',   url: v.certificateUrl,                       required: true  },
+                { label: 'Face / Profile Photo',url: v.profilePhotoUrl,                      required: false },
               ].map(doc => (
                 <div key={doc.label} className={`p-4 rounded-xl border-2 text-center ${
                   doc.url ? 'border-primary-200 bg-primary-50' : 'border-gray-200 bg-gray-50'
@@ -429,7 +431,7 @@ export default function VerificationsPage() {
                 {filtered.map(v => {
                   const tech = techMap.get(v.technicianId)
                   const canReview = v.status === 'PENDING_REVIEW' || v.status === 'RESUBMITTED'
-                  const hasAllDocs = !!v.nationalIdUrl && !!v.certificateUrl
+                  const hasAllDocs = !!(v.nationalIdFrontUrl ?? v.nationalIdUrl) && !!v.nationalIdBackUrl && !!v.certificateUrl
                   return (
                     <tr key={v.id}
                       onClick={() => setSelectedId(v.id)}
@@ -462,7 +464,8 @@ export default function VerificationsPage() {
 
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1">
-                          <div className={`w-2 h-2 rounded-full ${v.nationalIdUrl ? 'bg-green-500' : 'bg-red-300'}`} title="National ID" />
+                          <div className={`w-2 h-2 rounded-full ${(v.nationalIdFrontUrl ?? v.nationalIdUrl) ? 'bg-green-500' : 'bg-red-300'}`} title="National ID Front" />
+                          <div className={`w-2 h-2 rounded-full ${v.nationalIdBackUrl ? 'bg-green-500' : 'bg-red-300'}`} title="National ID Back" />
                           <div className={`w-2 h-2 rounded-full ${v.certificateUrl ? 'bg-green-500' : 'bg-red-300'}`} title="Certificate" />
                           <div className={`w-2 h-2 rounded-full ${v.profilePhotoUrl ? 'bg-green-500' : 'bg-gray-300'}`} title="Photo" />
                           <span className="text-xs text-gray-400 ml-1">{hasAllDocs ? 'Complete' : 'Incomplete'}</span>
