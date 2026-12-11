@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import toast from 'react-hot-toast'
 import {
   Search, CheckCircle, XCircle, FileText, Shield,
   Loader2, Eye, Phone, MapPin, Clock,
@@ -71,7 +72,10 @@ function ReviewModal({
   const [rejectReason, setRejectReason] = useState('')
 
   const allChecked = checked.every(Boolean)
-  const canReview = v.status === 'PENDING_REVIEW' || v.status === 'RESUBMITTED'
+  // Admin can review: pending, resubmitted, OR information_requested (admin can change decision)
+  const canReview = ['PENDING_REVIEW', 'RESUBMITTED', 'INFORMATION_REQUESTED'].includes(v.status)
+  // Checklist required only for first-time PENDING_REVIEW; skip for resubmissions
+  const checklistRequired = v.status === 'PENDING_REVIEW'
 
   function toggle(i: number) {
     setChecked(prev => { const n = [...prev]; n[i] = !n[i]; return n })
@@ -158,8 +162,8 @@ function ReviewModal({
             </div>
           </div>
 
-          {/* Admin checklist — only shown for pending review */}
-          {canReview && (
+          {/* Admin checklist — only shown for first PENDING_REVIEW */}
+          {canReview && checklistRequired && (
             <div>
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
                 Admin Verification Checklist
@@ -179,7 +183,7 @@ function ReviewModal({
                   </button>
                 ))}
               </div>
-              {!allChecked && (
+              {!allChecked && checklistRequired && (
                 <p className="text-xs text-orange-600 mt-2 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />
                   Tick all 6 items to enable Approve
@@ -191,9 +195,13 @@ function ReviewModal({
           {/* Admin notes */}
           {canReview && (
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Admin Notes (optional)</p>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+                {v.status === 'INFORMATION_REQUESTED' ? 'Update Message to Technician (optional)' : 'Admin Notes (optional)'}
+              </p>
               <textarea rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary-500 resize-none"
-                placeholder="Internal notes about this verification (not shown to technician unless you use Request More Info)…"
+                placeholder={v.status === 'INFORMATION_REQUESTED'
+                  ? 'Update the message sent to the technician, or leave blank to keep existing…'
+                  : 'Internal notes — shown to technician only if you use Request More Info…'}
                 value={notes} onChange={e => setNotes(e.target.value)} />
             </div>
           )}
@@ -235,7 +243,7 @@ function ReviewModal({
             <div className="flex gap-3 pt-2 border-t border-gray-100">
               {/* Approve */}
               <button
-                disabled={!allChecked || isPending || rejecting}
+                disabled={(!allChecked && checklistRequired) || isPending || rejecting}
                 onClick={() => onApprove(notes)}
                 className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
                 {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
@@ -330,17 +338,32 @@ export default function VerificationsPage() {
   const approveMutation = useMutation({
     mutationFn: ({ id, notes }: { id: string; notes: string }) =>
       tvApi.post(`/verification/applications/${id}/review`, { decision: 'APPROVED', reason: notes || undefined }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-verifications'] }); setSelectedId(null) },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-verifications'] })
+      setSelectedId(null)
+      toast.success('✅ Application approved — technician is now active!')
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to approve'),
   })
   const rejectMutation = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       tvApi.post(`/verification/applications/${id}/review`, { decision: 'REJECTED', reason }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-verifications'] }); setSelectedId(null) },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-verifications'] })
+      setSelectedId(null)
+      toast.success('Application rejected.')
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to reject'),
   })
   const requestInfoMutation = useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       tvApi.post(`/verification/applications/${id}/review`, { decision: 'INFORMATION_REQUESTED', reason }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-verifications'] }); setSelectedId(null) },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-verifications'] })
+      setSelectedId(null)
+      toast.success('Information request sent to technician.')
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to send request'),
   })
 
   const isPending = approveMutation.isPending || rejectMutation.isPending || requestInfoMutation.isPending
