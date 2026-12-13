@@ -7,6 +7,7 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 1000 },
   server: {
     port: 5174,
+    host: true,
     proxy: {
       '/api': {
         target: 'http://localhost:3000',
